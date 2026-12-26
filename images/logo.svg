@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Orange-and-white cat: orange ears and forehead, thin white blaze, white muzzle, yellow-green eyes -->
+  <defs>
+    <clipPath id="head"><ellipse cx="32" cy="38" rx="23" ry="20"/></clipPath>
+  </defs>
+  <g stroke="#3a2a22" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- ears -->
+    <path d="M11 31 L13 6 L29 18 Z" fill="#e3893b"/>
+    <path d="M53 31 L51 6 L35 18 Z" fill="#e3893b"/>
+    <path d="M15.5 24 L16.5 12.5 L24.5 18.5 Z" fill="#f5b7ad" stroke="none"/>
+    <path d="M48.5 24 L47.5 12.5 L39.5 18.5 Z" fill="#f5b7ad" stroke="none"/>
+    <!-- head -->
+    <ellipse cx="32" cy="38" rx="23" ry="20" fill="#fff"/>
+  </g>
+  <!-- orange markings, clipped to the head -->
+  <g clip-path="url(#head)">
+    <path d="M6 18 H58 V36 C52 33 46 33 42 37 L32 31 L22 37 C18 33 12 33 6 36 Z" fill="#e3893b"/>
+    <path d="M30.6 17 L33.4 17 L35.5 37 L28.5 37 Z" fill="#fff"/>
+  </g>
+  <ellipse cx="32" cy="38" rx="23" ry="20" fill="none" stroke="#3a2a22" stroke-width="2.4"/>
+  <!-- eyes -->
+  <g stroke="#3a2a22" stroke-width="1.6">
+    <ellipse cx="22.5" cy="37" rx="4.4" ry="4.6" fill="#cfc63c"/>
+    <ellipse cx="41.5" cy="37" rx="4.4" ry="4.6" fill="#cfc63c"/>
+  </g>
+  <ellipse cx="22.5" cy="37.2" rx="1.6" ry="3.2" fill="#2a1f1a"/>
+  <ellipse cx="41.5" cy="37.2" rx="1.6" ry="3.2" fill="#2a1f1a"/>
+  <circle cx="23.8" cy="35.2" r="0.9" fill="#fff"/>
+  <circle cx="42.8" cy="35.2" r="0.9" fill="#fff"/>
+  <!-- nose and mouth -->
+  <path d="M29.6 44.5 H34.4 L32 47.4 Z" fill="#ef8f98" stroke="#3a2a22" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M32 47.4 C31.2 50 28.6 50.6 27 49.4 M32 47.4 C32.8 50 35.4 50.6 37 49.4" fill="none" stroke="#3a2a22" stroke-width="1.5" stroke-linecap="round"/>
+</svg>
