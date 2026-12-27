@@ -892,6 +892,8 @@ img.portrait { width: 100%; height: auto; object-fit: cover; object-position: 50
 }
 .opt textarea:focus { outline: none; border-color: var(--accent); }
 .opt textarea::placeholder { color: var(--muted); opacity: 0.8; }
+.word-count { margin: 8px 4px 0; text-align: right; font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.word-count.full { color: var(--accent-text, var(--accent)); font-weight: 600; }
 
 /* Date range calendar */
 .cal-card {

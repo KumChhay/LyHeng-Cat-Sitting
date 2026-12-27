@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="icon" href="images/logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=22">
-  <script>try{var t=localStorage.getItem("theme")||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t}catch(e){}if(!matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.classList.add("anim");setTimeout(function(){if(!window.revealReady)document.documentElement.classList.remove("anim")},2500)}</script>
+  <link rel="stylesheet" href="styles.css?v=23">
+  <script>try{var h=new Date().getHours(),t=h>=6&&h<20?"light":"dark",o=JSON.parse(localStorage.getItem("themeOverride")||"null");if(o&&o.until>Date.now())t=o.theme;document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme="light"}if(!matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.classList.add("anim");setTimeout(function(){if(!window.revealReady)document.documentElement.classList.remove("anim")},2500)}</script>
 </head>
 <body>
   <div data-header></div>
@@ -109,17 +109,17 @@
       <div class="grid-3" style="margin-top:24px">
         <div class="card">
           <h3>Single visit</h3>
-          <div class="price">$25 <small>/ visit</small></div>
+          <div class="price">$7 <small>/ visit</small></div>
           <ul><li>About 30 minutes</li><li>Feeding, litter and play</li></ul>
         </div>
         <div class="card">
           <h3>Twice daily</h3>
-          <div class="price">$45 <small>/ day</small></div>
+          <div class="price">$9 <small>/ day</small></div>
           <ul><li>Morning and evening visits</li><li>Good for kittens and seniors</li></ul>
         </div>
         <div class="card">
           <h3>Extra cats</h3>
-          <div class="price">+$5 <small>/ cat</small></div>
+          <div class="price">+$2.50 <small>/ cat</small></div>
           <ul><li>For each cat after the first</li><li>Medication at no extra cost</li></ul>
         </div>
       </div>
@@ -167,6 +167,6 @@
   </main>
 
   <div data-footer></div>
-  <script src="script.js?v=15"></script>
+  <script src="script.js?v=17"></script>
 </body>
 </html>
