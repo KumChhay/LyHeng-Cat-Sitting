@@ -30,11 +30,13 @@ const MAIL_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 
 // Only the networks with a URL filled in
 const socialLinks = () => SOCIAL.filter(([key]) => SITE.social && SITE.social[key]);
-const CAT_SVG = `<img src="images/logo.svg" alt="" width="36" height="36">`;
+// Two versions of the cat: the orange cat in light mode, the Siamese in dark mode
+const CAT_SVG = `<img class="logo-light" src="images/logo.svg" alt="" width="36" height="36"><img class="logo-dark" src="images/logo-dark.svg" alt="" width="36" height="36">`;
 
 const PAGES = [
   ["index.html", "Home"],
   ["about.html", "Meet LyHeng"],
+  ["packages.html", "Packages"],
   ["contact.html", "Get in Touch"],
 ];
 
@@ -96,8 +98,10 @@ function renderChrome() {
   const themeBtn = document.querySelector(".theme-toggle");
   if (themeBtn) {
     const root = document.documentElement;
+    const favicon = document.querySelector('link[rel="icon"]');
     const sync = () => {
       const dark = root.dataset.theme === "dark";
+      if (favicon) favicon.href = dark ? "images/logo-dark.svg" : "images/logo.svg";
       themeBtn.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
     };
     if (!root.dataset.theme) {
@@ -162,7 +166,9 @@ function renderChrome() {
 /* =========================================================
    Animations
    ========================================================= */
-const REVEAL = ['.page-head > *', '.contact-hero > *', '.hero > div:first-child > *', '.hero-art', 'main section > .eyebrow', 'main section > h2', '.grid-3 > .card', '.steps > li', '.faq > details', '.cta-band', '.about-grid > .portrait', '.about-grid > div > *', '.tile-row > .tile', '.send-me', '.contact-footnote'];
+const REVEAL = ['.page-head > *', '.contact-hero > *', '.hero > div:first-child > *', '.hero-art', 'main section > .eyebrow', 'main section > h2', '.grid-3 > .card', '.steps > li', '.faq > details', '.cta-band', '.about-grid > .portrait', '.about-grid > div > *', '.tile-row > .tile', '.send-me', '.contact-footnote',
+  // Package builder screens
+  '.config-head > *', '.pkg-grid > .pkg', '.config-visual', '.config-options > .opt', '.review', '.send', '.send-note', '.send-alt', '.config-foot'];
 
 function initAnimations() {
   window.revealReady = true;
@@ -176,27 +182,30 @@ function initAnimations() {
   }
 
   const root = document.documentElement;
-  if (!root.classList.contains("anim")) return;
-
-  const items = [...document.querySelectorAll(REVEAL.join(","))];
-  if (!("IntersectionObserver" in window)) { items.forEach((el) => el.classList.add("in")); return; }
-
-  // Stagger siblings that share a parent
-  const counts = new Map();
-  items.forEach((el) => {
-    const n = counts.get(el.parentElement) || 0;
-    counts.set(el.parentElement, n + 1);
-    el.style.setProperty("--d", `${Math.min(n, 6) * 90}ms`);
-  });
+  if (!root.classList.contains("anim")) { window.revealObserve = () => {}; return; }
 
   // Play when 10% visible; reset once fully off-screen so it replays next time
-  const io = new IntersectionObserver((entries) => {
+  const io = "IntersectionObserver" in window && new IntersectionObserver((entries) => {
     entries.forEach((e) => {
       if (e.intersectionRatio >= 0.1) e.target.classList.add("in");
       else if (!e.isIntersecting) e.target.classList.remove("in");
     });
   }, { threshold: [0, 0.1] });
-  items.forEach((el) => io.observe(el));
+
+  // Watch every reveal element inside `scope`. Pages that draw content
+  // later (like the package builder) call this again after each render.
+  window.revealObserve = (scope = document) => {
+    const items = [...scope.querySelectorAll(REVEAL.join(","))];
+    if (!io) { items.forEach((el) => el.classList.add("in")); return; }
+    const counts = new Map(); // stagger siblings that share a parent
+    items.forEach((el) => {
+      const n = counts.get(el.parentElement) || 0;
+      counts.set(el.parentElement, n + 1);
+      el.style.setProperty("--d", `${Math.min(n, 6) * 90}ms`);
+      io.observe(el);
+    });
+  };
+  window.revealObserve(document);
 }
 
 renderChrome();
