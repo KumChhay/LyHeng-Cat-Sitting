@@ -14,13 +14,6 @@ const SITE = {
     instagram: "https://www.instagram.com/ly_h9ng/",
   },
 
-  // Days LyHeng is NOT available. Single days or ranges, as "YYYY-MM-DD".
-  booked: [
-    // "2027-01-10",
-    // ["2027-01-15", "2027-01-18"],
-  ],
-
-  monthsAhead: 6, // how far ahead people can pick dates
 };
 
 /* =========================================================
@@ -42,7 +35,6 @@ const CAT_SVG = `<img src="images/logo.svg" alt="" width="36" height="36">`;
 const PAGES = [
   ["index.html", "Home"],
   ["about.html", "Meet LyHeng"],
-  ["schedule.html", "Availability"],
   ["contact.html", "Get in Touch"],
 ];
 
@@ -128,15 +120,6 @@ function renderChrome() {
     });
   }
 
-  // Social buttons (schedule page sidebar)
-  document.querySelectorAll("[data-social]").forEach((el) => {
-    const items = socialLinks();
-    if (!items.length) { el.remove(); return; }
-    el.innerHTML = `<h3>${el.dataset.title || "Message me on"}</h3><div class="social-buttons">${items.map(([key, label, icon]) =>
-      `<a class="social-btn" href="${SITE.social[key]}" target="_blank" rel="noopener">${icon}<span>${label}</span></a>`
-    ).join("")}</div>`;
-  });
-
   // Contact tiles (contact page)
   const tiles = document.querySelector("[data-contact-tiles]");
   if (tiles) {
@@ -173,73 +156,4 @@ function renderChrome() {
   });
 }
 
-/* =========================================================
-   Helpers
-   ========================================================= */
-const pad = (n) => String(n).padStart(2, "0");
-const toKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const fromKey = (k) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
-const fmt = (d) => d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
-
-/* =========================================================
-   Availability calendar (view only)
-   ========================================================= */
-function bookedSet() {
-  const set = new Set();
-  for (const entry of SITE.booked) {
-    if (Array.isArray(entry)) {
-      const d = fromKey(entry[0]);
-      const end = fromKey(entry[1]);
-      while (d <= end) { set.add(toKey(d)); d.setDate(d.getDate() + 1); }
-    } else {
-      set.add(entry);
-    }
-  }
-  return set;
-}
-
-function initSchedule() {
-  const cal = document.getElementById("calendar");
-  if (!cal) return;
-
-  const booked = bookedSet();
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const firstMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-  const lastMonth = new Date(today.getFullYear(), today.getMonth() + SITE.monthsAhead, 1);
-  const view = new Date(firstMonth);
-
-  const title = document.getElementById("cal-title");
-  const prev = document.getElementById("cal-prev");
-  const next = document.getElementById("cal-next");
-
-  function render() {
-    title.textContent = view.toLocaleDateString(undefined, { month: "long", year: "numeric" });
-    prev.disabled = view <= firstMonth;
-    next.disabled = view >= lastMonth;
-
-    const dows = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => `<div class="dow">${d}</div>`).join("");
-    const offset = view.getDay();
-    const daysInMonth = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
-    let cells = "";
-    for (let i = 0; i < offset; i++) cells += `<div class="day empty" aria-hidden="true"></div>`;
-    for (let n = 1; n <= daysInMonth; n++) {
-      const d = new Date(view.getFullYear(), view.getMonth(), n);
-      const cls = ["day"];
-      let label = fmt(d);
-      if (d < today) cls.push("past");
-      else if (booked.has(toKey(d))) { cls.push("booked"); label += ", booked"; }
-      else label += ", available";
-      if (+d === +today) cls.push("today");
-      cells += `<div class="${cls.join(" ")}" role="img" aria-label="${label}">${n}</div>`;
-    }
-    cal.innerHTML = dows + cells;
-  }
-
-  prev.addEventListener("click", () => { view.setMonth(view.getMonth() - 1); render(); });
-  next.addEventListener("click", () => { view.setMonth(view.getMonth() + 1); render(); });
-
-  render();
-}
-
 renderChrome();
-initSchedule();
