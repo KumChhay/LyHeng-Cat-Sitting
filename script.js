@@ -105,6 +105,9 @@ function renderChrome() {
     }
     sync();
     themeBtn.addEventListener("click", () => {
+      root.classList.add("theme-anim");
+      clearTimeout(themeBtn._t);
+      themeBtn._t = setTimeout(() => root.classList.remove("theme-anim"), 450);
       root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
       try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
       sync();
@@ -156,4 +159,45 @@ function renderChrome() {
   });
 }
 
+/* =========================================================
+   Animations
+   ========================================================= */
+const REVEAL = ['.page-head > *', '.contact-hero > *', '.hero > div:first-child > *', '.hero-art', 'main section > .eyebrow', 'main section > h2', '.grid-3 > .card', '.steps > li', '.faq > details', '.cta-band', '.about-grid > .portrait', '.about-grid > div > *', '.tile-row > .tile', '.send-me', '.contact-footnote'];
+
+function initAnimations() {
+  window.revealReady = true;
+
+  // Header shadow once the page is scrolled
+  const header = document.querySelector(".site-header");
+  if (header) {
+    const onScroll = () => header.classList.toggle("scrolled", window.scrollY > 8);
+    addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+  }
+
+  const root = document.documentElement;
+  if (!root.classList.contains("anim")) return;
+
+  const items = [...document.querySelectorAll(REVEAL.join(","))];
+  if (!("IntersectionObserver" in window)) { items.forEach((el) => el.classList.add("in")); return; }
+
+  // Stagger siblings that share a parent
+  const counts = new Map();
+  items.forEach((el) => {
+    const n = counts.get(el.parentElement) || 0;
+    counts.set(el.parentElement, n + 1);
+    el.style.setProperty("--d", `${Math.min(n, 6) * 90}ms`);
+  });
+
+  // Play when 10% visible; reset once fully off-screen so it replays next time
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (e.intersectionRatio >= 0.1) e.target.classList.add("in");
+      else if (!e.isIntersecting) e.target.classList.remove("in");
+    });
+  }, { threshold: [0, 0.1] });
+  items.forEach((el) => io.observe(el));
+}
+
 renderChrome();
+initAnimations();

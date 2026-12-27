@@ -84,7 +84,10 @@ a { color: var(--accent-text); }
   background: var(--header-bg);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--line);
+  transition: box-shadow 0.3s;
 }
+
+.site-header.scrolled { box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08); }
 
 .nav {
   display: grid;
@@ -566,4 +569,84 @@ img.portrait { width: 100%; height: auto; object-fit: cover; object-position: 50
   padding-top: 18px;
   border-top: 1px solid var(--line);
   font-size: 0.9rem;
+}
+
+/* ---------- Animations ---------- */
+/* Hidden until scrolled into view (only when JS and motion are on) */
+.anim .page-head > *:not(.in),
+.anim .contact-hero > *:not(.in),
+.anim .hero > div:first-child > *:not(.in),
+.anim .hero-art:not(.in),
+.anim main section > .eyebrow:not(.in),
+.anim main section > h2:not(.in),
+.anim .grid-3 > .card:not(.in),
+.anim .steps > li:not(.in),
+.anim .faq > details:not(.in),
+.anim .cta-band:not(.in),
+.anim .about-grid > .portrait:not(.in),
+.anim .about-grid > div > *:not(.in),
+.anim .tile-row > .tile:not(.in),
+.anim .send-me:not(.in),
+.anim .contact-footnote:not(.in) {
+  opacity: 0;
+}
+
+.anim .in { animation: reveal-up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms) both; }
+.anim .hero-art.in { animation-name: reveal-scale; animation-duration: 0.9s; }
+
+@keyframes reveal-up {
+  from { opacity: 0; translate: 0 28px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes reveal-scale {
+  from { opacity: 0; scale: 0.85; }
+  to { opacity: 1; scale: 1; }
+}
+
+/* Gentle floating cat */
+.hero-art img { animation: float 5s ease-in-out 1s infinite; }
+
+@keyframes float {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  50% { translate: 0 -10px; rotate: -2deg; }
+}
+
+/* Step numbers pop in after their card */
+.anim .steps > li.in .step-num { animation: pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--d, 0ms) + 250ms) both; }
+
+@keyframes pop {
+  from { scale: 0; }
+  to { scale: 1; }
+}
+
+/* Cards lift on hover */
+.grid-3 > .card, .steps > li { transition: transform 0.25s ease, box-shadow 0.25s ease; }
+.grid-3 > .card:hover, .steps > li:hover { transform: translateY(-4px); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1); }
+.card .icon { transition: transform 0.3s ease; }
+.card:hover .icon { transform: rotate(-8deg) scale(1.08); }
+
+/* FAQ answers slide open */
+.faq details[open] > p { animation: faq-in 0.3s ease; }
+
+@keyframes faq-in {
+  from { opacity: 0; translate: 0 -6px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+/* Theme switch: cross-fade colours and spin the icon */
+.theme-anim *, .theme-anim *::before, .theme-anim *::after {
+  transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease !important;
+}
+
+.theme-anim .theme-toggle svg { animation: spin-in 0.45s cubic-bezier(0.3, 1.4, 0.5, 1); }
+
+@keyframes spin-in {
+  from { rotate: -90deg; scale: 0.4; opacity: 0; }
+  to { rotate: 0deg; scale: 1; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  html { scroll-behavior: auto; }
 }
