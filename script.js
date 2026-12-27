@@ -51,19 +51,39 @@ function renderChrome() {
     header.outerHTML = `
       <header class="site-header">
         <nav class="nav container" aria-label="Main">
+          <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="site-drawer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
           <a class="brand" href="index.html">${CAT_SVG}<span>${SITE.name}</span></a>
           <ul class="nav-links">${links}</ul>
           <div class="nav-actions">
-            <button class="theme-toggle" type="button" aria-label="Switch to dark mode">
+            <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch to dark mode">
               <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
               <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
             </button>
-            <button class="nav-toggle" aria-label="Open menu" aria-expanded="false">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-            </button>
           </div>
         </nav>
-      </header>`;
+      </header>
+      <div class="drawer-backdrop" data-drawer-close></div>
+      <aside class="drawer" id="site-drawer" aria-label="Menu" aria-hidden="true" inert>
+        <div class="drawer-head">
+          <a class="brand" href="index.html">${CAT_SVG}<span>${SITE.name}</span></a>
+          <button class="drawer-close" type="button" data-drawer-close aria-label="Close menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <ul class="drawer-links">${links}</ul>
+        <div class="drawer-foot">
+          <button class="theme-switch" type="button" role="switch" data-theme-toggle aria-checked="false">
+            <span class="theme-switch-icon"><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span>
+            <span class="theme-switch-label">Dark mode</span>
+            <span class="switch" aria-hidden="true"></span>
+          </button>
+          ${socialLinks().length ? `<div class="social-icons">${socialLinks().map(([key, label, icon]) =>
+            `<a href="${SITE.social[key]}" target="_blank" rel="noopener" aria-label="${label}" title="${label}">${icon}</a>`
+          ).join("")}</div>` : ""}
+        </div>
+      </aside>`;
   }
 
   const footer = document.querySelector("[data-footer]");
@@ -95,36 +115,53 @@ function renderChrome() {
       </footer>`;
   }
 
-  const themeBtn = document.querySelector(".theme-toggle");
-  if (themeBtn) {
+  // Light / dark mode: the header button (desktop) and the switch in the menu (mobile)
+  const themeBtns = document.querySelectorAll("[data-theme-toggle]");
+  if (themeBtns.length) {
     const root = document.documentElement;
     const favicon = document.querySelector('link[rel="icon"]');
     const sync = () => {
       const dark = root.dataset.theme === "dark";
       if (favicon) favicon.href = dark ? "images/logo-dark.svg" : "images/logo.svg";
-      themeBtn.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+      themeBtns.forEach((b) => {
+        if (b.getAttribute("role") === "switch") b.setAttribute("aria-checked", String(dark));
+        else b.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+      });
     };
     if (!root.dataset.theme) {
       root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     }
     sync();
-    themeBtn.addEventListener("click", () => {
+    let t;
+    themeBtns.forEach((b) => b.addEventListener("click", () => {
       root.classList.add("theme-anim");
-      clearTimeout(themeBtn._t);
-      themeBtn._t = setTimeout(() => root.classList.remove("theme-anim"), 450);
+      clearTimeout(t);
+      t = setTimeout(() => root.classList.remove("theme-anim"), 450);
       root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
       try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
       sync();
-    });
+    }));
   }
 
+  // Side menu (mobile)
   const toggle = document.querySelector(".nav-toggle");
-  const menu = document.querySelector(".nav-links");
-  if (toggle && menu) {
-    toggle.addEventListener("click", () => {
-      const open = menu.classList.toggle("open");
+  const drawer = document.querySelector(".drawer");
+  if (toggle && drawer) {
+    const root = document.documentElement;
+    const setOpen = (open) => {
+      root.classList.toggle("drawer-open", open);
+      drawer.classList.toggle("open", open);
+      drawer.setAttribute("aria-hidden", String(!open));
+      drawer.inert = !open;
       toggle.setAttribute("aria-expanded", String(open));
-    });
+      if (open) drawer.querySelector(".drawer-close").focus({ preventScroll: true });
+      else if (drawer.contains(document.activeElement)) toggle.focus({ preventScroll: true });
+    };
+    toggle.addEventListener("click", () => setOpen(true));
+    document.querySelectorAll("[data-drawer-close]").forEach((el) => el.addEventListener("click", () => setOpen(false)));
+    drawer.querySelectorAll(".drawer-links a").forEach((a) => a.addEventListener("click", () => setOpen(false)));
+    addEventListener("keydown", (e) => { if (e.key === "Escape" && drawer.classList.contains("open")) setOpen(false); });
+    matchMedia("(min-width: 901px)").addEventListener("change", (e) => { if (e.matches) setOpen(false); });
   }
 
   // Contact tiles (contact page)
