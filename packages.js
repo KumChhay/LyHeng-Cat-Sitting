@@ -3,14 +3,14 @@
    ========================================================= */
 const PRICING = {
   currency: "$",
-  extraCatPerDay: 5, // for each cat after the first, per day
+  extraCatPerDay: 2.5, // for each cat after the first, per day
 
   packages: [
     {
       id: "single",
       name: "Single visit",
       tagline: "One visit a day. Feeding, litter and play.",
-      price: 25, unit: "visit",
+      price: 7, unit: "visit",
       visitsPerDay: 1,
       icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
     },
@@ -18,7 +18,7 @@ const PRICING = {
       id: "twice",
       name: "Twice daily",
       tagline: "Morning and evening visits. Great for kittens and seniors.",
-      price: 45, unit: "day",
+      price: 9, unit: "day",
       visitsPerDay: 2,
       icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2"/></svg>`,
     },
@@ -26,7 +26,7 @@ const PRICING = {
       id: "allday",
       name: "All day",
       tagline: "I stay with your cat for the day. Priced by the hour.",
-      price: 12, unit: "hour", // TODO: confirm the hourly rate with LyHeng
+      price: 5, unit: "hour",
       minHours: 4, maxHours: 12, defaultHours: 8,
       visitsPerDay: 1,
       icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>`,
@@ -34,14 +34,14 @@ const PRICING = {
   ],
 
   // Longer visits (not offered for All day)
-  extendedVisit: { label: "Extended", detail: "About 60 minutes", price: 10 }, // per visit
+  extendedVisit: { label: "Extended", detail: "About 60 minutes", price: 2.5 }, // per visit
 
   // Extras. unit: "visit" (charged every visit), "day", "booking" (once), or price 0 for free
   addons: [
-    { id: "play",    name: "Extra playtime",       detail: "15 more minutes of play with wand toys and treats.", price: 5, unit: "visit", not: ["allday"] },
-    { id: "brush",   name: "Brushing & grooming",  detail: "A gentle brush to keep coats tidy and hairballs down.", price: 5, unit: "day" },
+    { id: "play",    name: "Extra playtime",       detail: "15 more minutes of play with wand toys and treats.", price: 1, unit: "visit", not: ["allday"] },
+    { id: "brush",   name: "Brushing & grooming",  detail: "A gentle brush to keep coats tidy and hairballs down.", price: 1, unit: "day" },
     { id: "video",   name: "Video check-in",       detail: "A short live video call so you can see your cat.", price: 0 },
-    { id: "litter",  name: "Full litter change",   detail: "Empty, wash and refill the litter box once.", price: 8, unit: "booking" },
+    { id: "litter",  name: "Full litter change",   detail: "Empty, wash and refill the litter box once.", price: 5, unit: "booking" },
     { id: "meds",    name: "Medication",           detail: "Pills, liquids or drops, given as you show me.", price: 0 },
     { id: "plants",  name: "Plant watering",       detail: "Keep your plants alive while you're away.", price: 0 },
     { id: "mail",    name: "Mail & trash",         detail: "Bring in the mail and take out the trash.", price: 0 },
@@ -72,6 +72,9 @@ const PRICING = {
   const dateRange = () => !state.start ? "" : !state.end || +state.start === +state.end
     ? fmtLong(state.start)
     : `${fmtLong(state.start)} to ${fmtLong(state.end)}`;
+  const NOTES_MAX_WORDS = 300;
+  const esc = (v) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  const wordCount = (t) => (t.match(/\S+/g) || []).length;
   const pkg = () => PRICING.packages.find((p) => p.id === state.pkg);
   const addonsFor = (p) => PRICING.addons.filter((a) => !(a.not || []).includes(p.id));
 
@@ -280,7 +283,8 @@ const PRICING = {
 
           <fieldset class="opt">
             <legend><b>Anything else?</b> Optional. Names, routines, quirks.</legend>
-            <textarea name="notes" rows="3" placeholder="e.g. Mochi hides under the bed at first, Tofu needs wet food at 7pm">${state.notes}</textarea>
+            <textarea name="notes" rows="3" aria-describedby="notes-count" placeholder="e.g. Mochi hides under the bed at first, Tofu needs wet food at 7pm">${esc(state.notes)}</textarea>
+            <p class="word-count" id="notes-count" aria-live="polite">${wordCount(state.notes)} / ${NOTES_MAX_WORDS} words</p>
           </fieldset>
         </div>
       </div>
@@ -320,7 +324,20 @@ const PRICING = {
       updateTotal();
       if (t.name === "length" || t.name === "cats") advance(t);
     });
-    root.querySelector("textarea[name=notes]").addEventListener("input", (e) => { state.notes = e.target.value; });
+    const notesCount = root.querySelector("#notes-count");
+    root.querySelector("textarea[name=notes]").addEventListener("input", (e) => {
+      const ta = e.target;
+      if (wordCount(ta.value) > NOTES_MAX_WORDS) {
+        // Keep the first 300 words, cut the rest
+        const re = /\S+/g; let m, n = 0, end = 0;
+        while ((m = re.exec(ta.value)) && n < NOTES_MAX_WORDS) { n++; end = m.index + m[0].length; }
+        ta.value = ta.value.slice(0, end);
+      }
+      state.notes = ta.value;
+      const n = wordCount(ta.value);
+      notesCount.textContent = `${n} / ${NOTES_MAX_WORDS} words`;
+      notesCount.classList.toggle("full", n >= NOTES_MAX_WORDS);
+    });
 
     const cal = root.querySelector("[data-calendar]");
     root.querySelectorAll("[data-cal]").forEach((b) =>
@@ -439,7 +456,6 @@ const PRICING = {
     // Keep the same invoice number unless the plan itself changes
     const planKey = JSON.stringify([state.pkg, +state.start, +state.end, state.hours, state.extended, state.cats, [...state.addons].sort()]);
     if (!state.invoiceNo || state.invoiceFor !== planKey) { state.invoiceNo = invoiceNumber(); state.invoiceFor = planKey; }
-    const esc = (v) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
     const c = state.customer;
 
     root.innerHTML = `

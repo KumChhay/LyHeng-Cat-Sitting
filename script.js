@@ -128,18 +128,48 @@ function renderChrome() {
         else b.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
       });
     };
-    if (!root.dataset.theme) {
-      root.dataset.theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    }
-    sync();
+    // Light from 6am to 8pm (visitor's local time), dark otherwise.
+    // Tapping the toggle overrides that until the next switch time.
+    const DAY_START = 6, DAY_END = 20;
+    const timeTheme = (d = new Date()) => (d.getHours() >= DAY_START && d.getHours() < DAY_END ? "light" : "dark");
+    const nextSwitch = (d = new Date()) => {
+      const n = new Date(d);
+      n.setMinutes(0, 0, 0);
+      const h = d.getHours();
+      if (h < DAY_START) n.setHours(DAY_START);
+      else if (h < DAY_END) n.setHours(DAY_END);
+      else { n.setDate(n.getDate() + 1); n.setHours(DAY_START); }
+      return n.getTime();
+    };
+    const override = () => {
+      try {
+        const o = JSON.parse(localStorage.getItem("themeOverride") || "null");
+        return o && o.until > Date.now() ? o.theme : null;
+      } catch (e) { return null; }
+    };
+    try { localStorage.removeItem("theme"); } catch (e) {} // old always-on setting
     let t;
-    themeBtns.forEach((b) => b.addEventListener("click", () => {
-      root.classList.add("theme-anim");
-      clearTimeout(t);
-      t = setTimeout(() => root.classList.remove("theme-anim"), 450);
-      root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
-      try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+    const apply = (theme, animate) => {
+      if (root.dataset.theme === theme) return;
+      if (animate) {
+        root.classList.add("theme-anim");
+        clearTimeout(t);
+        t = setTimeout(() => root.classList.remove("theme-anim"), 450);
+      }
+      root.dataset.theme = theme;
       sync();
+    };
+    apply(override() || timeTheme(), false);
+    sync();
+    // Switch over on its own while the page is open
+    setInterval(() => apply(override() || timeTheme(), true), 60000);
+    themeBtns.forEach((b) => b.addEventListener("click", () => {
+      const theme = root.dataset.theme === "dark" ? "light" : "dark";
+      try {
+        if (theme === timeTheme()) localStorage.removeItem("themeOverride");
+        else localStorage.setItem("themeOverride", JSON.stringify({ theme, until: nextSwitch() }));
+      } catch (e) {}
+      apply(theme, true);
     }));
   }
 

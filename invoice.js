@@ -52,7 +52,26 @@ function invoiceNumber() {
     total, customer: { name, contact, address1, address2 }, notes
   }
 */
+// The PDF's built-in font only covers basic Latin characters. Anything else
+// (emoji, Khmer, curly quotes) makes jsPDF space out and stop wrapping the line,
+// so swap in plain look-alikes and drop what can't be drawn.
+let pdfDropped = false;
+function pdfText(v) {
+  const out = String(v ?? "")
+    .replace(/[\u2018\u2019\u201A\u201B\u2032]/g, "'")
+    .replace(/[\u201C\u201D\u201E\u201F\u2033]/g, '"')
+    .replace(/[\u2010-\u2015\u2212]/g, "-")
+    .replace(/\u2026/g, "...")
+    .replace(/\u2022/g, "\u00B7")
+    .replace(/[\u00A0\u2000-\u200A\u202F\u205F\u3000]/g, " ")
+    .replace(/\r\n?/g, "\n");
+  const kept = out.replace(/[^\n\t\x20-\x7E\u00A1-\u00FF]/g, "");
+  if (kept !== out) pdfDropped = true;
+  return kept.replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+}
+
 async function downloadInvoicePdf(data) {
+  pdfDropped = false;
   const [{ jsPDF }, logo] = await Promise.all([loadJsPdf(), logoPng()]);
   const doc = new jsPDF({ unit: "pt", format: "a4" });
 
@@ -64,6 +83,9 @@ async function downloadInvoicePdf(data) {
   const grey = () => doc.setTextColor(110, 110, 110);
   const font = (style, size) => { doc.setFont("helvetica", style); doc.setFontSize(size); };
   const rule = (y, x1 = L, x2 = R, w = 0.5, c = 215) => { doc.setDrawColor(c); doc.setLineWidth(w); doc.line(x1, y, x2, y); };
+  const BOTTOM = H - 90; // keep clear of the footer
+  // Start a new page when the next block won't fit
+  const room = (need) => { if (y + need > BOTTOM) { doc.addPage(); y = 64; } };
 
   // ---------- Title + logo ----------
   ink();
@@ -82,7 +104,7 @@ async function downloadInvoicePdf(data) {
   for (const [label, value, bold] of meta) {
     font(bold ? "bold" : "normal", 9.5);
     doc.text(label, L, y);
-    doc.text(value, L + 96, y);
+    doc.text(pdfText(value), L + 96, y);
     y += 15;
   }
 
@@ -96,7 +118,7 @@ async function downloadInvoicePdf(data) {
   const telegram = SITE.social && SITE.social.telegram ? `Telegram: @${SITE.social.telegram.split("/").pop()}` : null;
   const from = [SITE.area, SITE.phone, SITE.email, telegram].filter(Boolean);
   const c = data.customer || {};
-  const billTo = [c.name, c.address1, c.address2, c.contact].filter((v) => v && v.trim());
+  const billTo = [c.name, c.address1, c.address2, c.contact].map(pdfText).filter(Boolean);
   from.forEach((line, i) => doc.text(line, L, y + 17 + i * 14));
   if (billTo.length) billTo.forEach((line, i) => doc.text(doc.splitTextToSize(line, R - colB)[0], colB, y + 17 + i * 14));
   else { grey(); doc.text("Not provided", colB, y + 17); ink(); }
@@ -104,7 +126,7 @@ async function downloadInvoicePdf(data) {
 
   // ---------- Headline total ----------
   font("bold", 15);
-  doc.text(`${money(data.total)} USD for ${data.period}`, L, y);
+  doc.text(pdfText(`${money(data.total)} USD for ${data.period}`), L, y);
   y += 20;
   if (SITE.social && SITE.social.telegram) {
     font("bold", 9.5);
@@ -130,17 +152,19 @@ async function downloadInvoicePdf(data) {
   y += 17;
 
   for (const line of data.lines) {
+    room(line.sub ? 34 : 20);
     font("normal", 9.5);
-    doc.text(line.desc, L, y);
+    doc.text(pdfText(line.desc), L, y);
     doc.text(String(line.qty), xQty, y, { align: "right" });
     doc.text(line.free ? "-" : money(line.unit), xUnit, y, { align: "right" });
     doc.text(line.free ? "Free" : money(line.amount), xAmt, y, { align: "right" });
-    if (line.sub) { grey(); doc.text(line.sub, L, y + 14); ink(); y += 14; }
+    if (line.sub) { grey(); doc.text(pdfText(line.sub), L, y + 14); ink(); y += 14; }
     y += 20;
   }
 
   // ---------- Totals ----------
   y += 4;
+  room(60);
   const tL = L + 262;
   const totals = [["Subtotal", money(data.total)]];
   font("normal", 9.5);
@@ -157,24 +181,46 @@ async function downloadInvoicePdf(data) {
   y += 36;
 
   // ---------- Notes ----------
-  if (data.notes) {
+  const notes = pdfText(data.notes);
+  if (notes) {
+    room(40);
     font("bold", 9.5);
     doc.text("Notes", L, y);
+    y += 15;
     font("normal", 9.5);
-    const wrapped = doc.splitTextToSize(data.notes, R - L);
-    doc.text(wrapped, L, y + 15);
-    y += 15 + wrapped.length * 12 + 14;
+    // Line by line, so long notes carry over to the next page
+    for (const line of doc.splitTextToSize(notes, R - L)) {
+      room(12);
+      doc.text(line, L, y);
+      y += 12;
+    }
+    y += 14;
+  }
+  if (pdfDropped) {
+    room(16);
+    grey();
+    font("italic", 8.5);
+    doc.text("Some characters (like emoji or Khmer text) can't be shown in this PDF. They're in the message you send.", L, y);
+    ink();
+    y += 16;
   }
   grey();
   font("normal", 8.5);
-  doc.text(doc.splitTextToSize("Nothing is booked until LyHeng confirms. Send this invoice to LyHeng on Telegram, Facebook, Instagram or email. Prices are in US dollars.", R - L), L, y);
+  const disclaimer = doc.splitTextToSize("Nothing is booked until LyHeng confirms. Send this invoice to LyHeng on Telegram, Facebook, Instagram or email. Prices are in US dollars.", R - L);
+  room(disclaimer.length * 11);
+  doc.text(disclaimer, L, y);
   ink();
 
-  // ---------- Footer ----------
-  rule(H - 66, L, R, 0.5, 225);
-  font("normal", 8);
-  doc.text(`${data.number} · ${money(data.total)} USD for ${data.period}`, L, H - 40);
-  doc.text("Page 1 of 1", R, H - 40, { align: "right" });
+  // ---------- Footer (every page) ----------
+  const pages = doc.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i);
+    rule(H - 66, L, R, 0.5, 225);
+    ink();
+    font("normal", 8);
+    doc.text(pdfText(`${data.number} \u00B7 ${money(data.total)} USD for ${data.period}`), L, H - 40);
+    doc.text(`Page ${i} of ${pages}`, R, H - 40, { align: "right" });
+  }
 
   doc.save(`${INVOICE.title}-${data.number}.pdf`);
 }
